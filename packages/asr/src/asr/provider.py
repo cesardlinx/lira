@@ -1,25 +1,27 @@
 """
 Abstract ASR Provider Interface
 """
+
 from abc import ABC, abstractmethod
-from typing import List, Dict
+from typing import Dict, List
 
 
 class AsrProvider(ABC):
     """
     Abstract base class for ASR (Automatic Speech Recognition) providers.
-    
+
     All ASR providers must implement the transcribe method.
     """
-    
+
     @abstractmethod
-    def transcribe(self, audio_path: str) -> List[Dict]:
+    def transcribe(self, audio_path: str, language: str = "en") -> List[Dict]:
         """
         Transcribe audio file with speaker diarization.
-        
+
         Args:
             audio_path: Path to audio file
-            
+            language: Language code ('en' for English, 'es' for Spanish)
+
         Returns:
             List of transcript segments with speaker labels:
             [
@@ -33,4 +35,3 @@ class AsrProvider(ABC):
             ]
         """
         pass
-

@@ -98,6 +98,17 @@ Get processing status and results.
 - `complete` - Processing finished successfully
 - `error` - An error occurred
 
+## Language Support
+
+LIRA supports English and Spanish interviews:
+- **English**: Full transcription and insights in English
+- **Español**: Full transcription and insights in Spanish
+
+Users select the language during upload. The system uses:
+- **Deepgram Nova-3** with language-specific parameters for accurate transcription
+- **Speaker diarization** to identify different speakers
+- **Language-aware GPT prompting** to generate insights in the same language
+
 ## Development Notes
 
 - Currently uses in-memory storage for job state

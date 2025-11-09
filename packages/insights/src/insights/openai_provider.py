@@ -1,8 +1,9 @@
 """
 OpenAI GPT Insight Provider Implementation
 """
+
 import json
-from typing import List, Dict
+from typing import Dict, List
 
 from openai import OpenAI
 
@@ -12,14 +13,14 @@ from .provider import InsightProvider
 class OpenAIInsightProvider(InsightProvider):
     """
     OpenAI GPT implementation of insight provider.
-    
+
     Uses GPT-4 to analyze interview transcripts and extract structured insights.
     """
-    
+
     def __init__(self, api_key: str, model: str = "gpt-4o-mini"):
         """
         Initialize OpenAI provider.
-        
+
         Args:
             api_key: OpenAI API key
             model: Model to use (default: gpt-4o-mini)
@@ -28,23 +29,24 @@ class OpenAIInsightProvider(InsightProvider):
         self.api_key = api_key
         self.model = model
         self.client = OpenAI(api_key=api_key)
-    
-    def analyze(self, transcript: List[Dict]) -> Dict:
+
+    def analyze(self, transcript: List[Dict], language: str = "en") -> Dict:
         """
         Analyze transcript using OpenAI GPT.
-        
+
         Args:
             transcript: List of transcript segments
-            
+            language: Language code ('en' or 'es')
+
         Returns:
             Dictionary of structured insights
         """
         # Format transcript for LLM
         formatted_transcript = self._format_transcript(transcript)
-        
+
         # Create prompt
-        prompt = self._build_prompt(formatted_transcript)
-        
+        prompt = self._build_prompt(formatted_transcript, language)
+
         # Call OpenAI API
         try:
             response = self.client.chat.completions.create(
@@ -53,35 +55,32 @@ class OpenAIInsightProvider(InsightProvider):
                     {
                         "role": "system",
                         "content": "You are an expert recruiter analyzing technical interview transcripts. "
-                                   "You extract structured insights to help recruiters make informed decisions. "
-                                   "Always respond with valid JSON only, no markdown or additional text."
+                        "You extract structured insights to help recruiters make informed decisions. "
+                        "Always respond with valid JSON only, no markdown or additional text.",
                     },
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
+                    {"role": "user", "content": prompt},
                 ],
                 response_format={"type": "json_object"},  # Ensure JSON response
                 temperature=0.7,
-                max_tokens=4000
+                max_tokens=4000,
             )
-            
+
             # Parse response
             content = response.choices[0].message.content
             insights = json.loads(content)
-            
+
             return insights
-            
+
         except Exception as e:
             raise RuntimeError(f"OpenAI analysis failed: {str(e)}")
-    
+
     def _format_transcript(self, transcript: List[Dict]) -> str:
         """
         Format transcript segments into readable text.
-        
+
         Args:
             transcript: List of transcript segments
-            
+
         Returns:
             Formatted transcript string
         """
@@ -89,34 +88,53 @@ class OpenAIInsightProvider(InsightProvider):
         for segment in transcript:
             timestamp = self._format_timestamp(segment["t_start"])
             lines.append(f"[{timestamp}] {segment['speaker']}: {segment['text']}")
-        
+
         return "\n".join(lines)
-    
+
     def _format_timestamp(self, seconds: float) -> str:
         """
         Format seconds as MM:SS.
-        
+
         Args:
             seconds: Time in seconds
-            
+
         Returns:
             Formatted timestamp string
         """
         minutes = int(seconds // 60)
         secs = int(seconds % 60)
         return f"{minutes:02d}:{secs:02d}"
-    
-    def _build_prompt(self, formatted_transcript: str) -> str:
+
+    def _build_prompt(self, formatted_transcript: str, language: str = "en") -> str:
         """
         Build the analysis prompt.
-        
+
         Args:
             formatted_transcript: Formatted transcript text
-            
+            language: Language code ('en' or 'es')
+
         Returns:
             Complete prompt string
         """
+        # Language-specific instructions
+        if language == "es":
+            lang_instruction = """IMPORTANTE: Esta es una entrevista en ESPAÑOL. 
+Debes responder COMPLETAMENTE en ESPAÑOL. 
+Todos los campos de texto (summary, chapters, technologies, key_moments, recruiter_signals) 
+deben estar escritos en español. Los títulos de sección, descripciones, y todo el contenido 
+textual debe ser en español."""
+            lang_note = "- RESPOND IN SPANISH (Español)\n- All section titles and content must be in Spanish\n"
+        else:
+            lang_instruction = """IMPORTANT: This is an interview in ENGLISH. 
+You must respond COMPLETELY in ENGLISH. 
+All text fields (summary, chapters, technologies, key_moments, recruiter_signals) 
+must be written in English. Section titles, descriptions, and all textual content 
+must be in English."""
+            lang_note = "- RESPOND IN ENGLISH\n- All section titles and content must be in English\n"
+
         return f"""Analyze this technical interview transcript and extract structured insights.
+
+{lang_instruction}
 
 TRANSCRIPT:
 {formatted_transcript}
@@ -166,6 +184,5 @@ Guidelines:
 - Identify recruiter signals (communication style, enthusiasm, red flags, green flags)
 - Use actual timestamps from the transcript
 - Keep quotes concise but meaningful
-- Return ONLY valid JSON, no markdown or additional text
+{lang_note}- Return ONLY valid JSON, no markdown or additional text
 """
-

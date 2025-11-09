@@ -23,7 +23,7 @@ from asr.deepgram_provider import DeepgramAsrProvider
 from insights.openai_provider import OpenAIInsightProvider
 
 
-def run_pipeline(run_id: str, audio_path: str, jobs: Dict[str, Dict]):
+def run_pipeline(run_id: str, audio_path: str, language: str, jobs: Dict[str, Dict]):
     """
     Background task that runs the complete processing pipeline.
 
@@ -35,6 +35,7 @@ def run_pipeline(run_id: str, audio_path: str, jobs: Dict[str, Dict]):
     Args:
         run_id: Unique identifier for this job
         audio_path: Path to the uploaded audio file
+        language: Language code ('en' or 'es')
         jobs: Reference to the global JOBS dictionary
     """
     try:
@@ -48,7 +49,7 @@ def run_pipeline(run_id: str, audio_path: str, jobs: Dict[str, Dict]):
             raise ValueError("DEEPGRAM_API_KEY environment variable not set")
 
         asr_provider = DeepgramAsrProvider(api_key=deepgram_api_key)
-        transcript = asr_provider.transcribe(audio_path)
+        transcript = asr_provider.transcribe(audio_path, language=language)
 
         # Store transcript
         jobs[run_id]["transcript"] = transcript
@@ -63,7 +64,7 @@ def run_pipeline(run_id: str, audio_path: str, jobs: Dict[str, Dict]):
             raise ValueError("OPENAI_API_KEY environment variable not set")
 
         insights_provider = OpenAIInsightProvider(api_key=openai_api_key)
-        insights = insights_provider.analyze(transcript)
+        insights = insights_provider.analyze(transcript, language=language)
 
         # Store insights
         jobs[run_id]["insights"] = insights

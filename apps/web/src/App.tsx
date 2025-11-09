@@ -7,12 +7,13 @@ import InsightsPanel from "./components/InsightsPanel";
 import ProgressIndicator from "./components/ProgressIndicator";
 import TranscriptPanel from "./components/TranscriptPanel";
 import UploadSection from "./components/UploadSection";
-import type { JobState, ProcessAudioResponse } from "./types";
+import type { JobState, Language, ProcessAudioResponse } from "./types";
 
 const API_BASE_URL = "http://localhost:8000";
 
 function App() {
   const [file, setFile] = useState<File | null>(null);
+  const [language, setLanguage] = useState<Language>("en");
   const [runId, setRunId] = useState<string | null>(null);
   const [jobState, setJobState] = useState<JobState | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -61,6 +62,7 @@ function App() {
     setUploading(true);
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("language", language);
 
     try {
       const response = await fetch(`${API_BASE_URL}/process-audio`, {
@@ -84,6 +86,7 @@ function App() {
 
   const handleReset = () => {
     setFile(null);
+    setLanguage("en");
     setRunId(null);
     setJobState(null);
     if (audioUrlRef.current) {
@@ -108,7 +111,9 @@ function App() {
           <UploadSection
             file={file}
             uploading={uploading}
+            language={language}
             onFileChange={handleFileChange}
+            onLanguageChange={setLanguage}
             onUpload={handleUpload}
           />
         ) : (
@@ -118,6 +123,15 @@ function App() {
               progress={jobState?.progress}
               error={jobState?.error}
             />
+
+            {jobState?.language && (
+              <div className="language-info">
+                <strong>
+                  {jobState.language === "es" ? "Idioma" : "Language"}:
+                </strong>{" "}
+                {jobState.language === "en" ? "English" : "Español"}
+              </div>
+            )}
 
             <AudioPlayer audioRef={audioRef} audioUrl={audioUrlRef.current} />
 

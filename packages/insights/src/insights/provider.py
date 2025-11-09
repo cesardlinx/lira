@@ -1,25 +1,27 @@
 """
 Abstract Insight Provider Interface
 """
+
 from abc import ABC, abstractmethod
-from typing import List, Dict
+from typing import Dict, List
 
 
 class InsightProvider(ABC):
     """
     Abstract base class for insight analysis providers.
-    
+
     All insight providers must implement the analyze method.
     """
-    
+
     @abstractmethod
-    def analyze(self, transcript: List[Dict]) -> Dict:
+    def analyze(self, transcript: List[Dict], language: str = "en") -> Dict:
         """
         Analyze transcript and extract structured insights.
-        
+
         Args:
             transcript: List of transcript segments with speaker labels
-            
+            language: Language code ('en' or 'es')
+
         Returns:
             Dictionary containing:
             {
@@ -62,4 +64,3 @@ class InsightProvider(ABC):
             }
         """
         pass
-

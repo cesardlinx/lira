@@ -10,6 +10,8 @@ export type JobStatus =
   | "complete"
   | "error";
 
+export type Language = "en" | "es";
+
 export interface TranscriptSegment {
   speaker: string;
   t_start: number;
@@ -60,6 +62,7 @@ export interface JobState {
   transcript?: TranscriptSegment[];
   insights?: Insights;
   error?: string;
+  language?: Language;
 }
 
 export interface ProcessAudioResponse {

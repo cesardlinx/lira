@@ -120,21 +120,28 @@ class OpenAIInsightProvider(InsightProvider):
         if language == "es":
             lang_instruction = """IMPORTANTE: Esta es una entrevista en ESPAÑOL. 
 Debes responder COMPLETAMENTE en ESPAÑOL. 
-Todos los campos de texto (summary, chapters, technologies, key_moments, recruiter_signals) 
-deben estar escritos en español. Los títulos de sección, descripciones, y todo el contenido 
+Todos los campos de texto (summary, chapters, technologies, key_moments, recruiter_signals, questions) 
+deben estar escritos en español. Los títulos de sección, descripciones, preguntas, y todo el contenido 
 textual debe ser en español."""
             lang_note = "- RESPOND IN SPANISH (Español)\n- All section titles and content must be in Spanish\n"
         else:
             lang_instruction = """IMPORTANT: This is an interview in ENGLISH. 
 You must respond COMPLETELY in ENGLISH. 
-All text fields (summary, chapters, technologies, key_moments, recruiter_signals) 
-must be written in English. Section titles, descriptions, and all textual content 
+All text fields (summary, chapters, technologies, key_moments, recruiter_signals, questions) 
+must be written in English. Section titles, descriptions, questions, and all textual content 
 must be in English."""
             lang_note = "- RESPOND IN ENGLISH\n- All section titles and content must be in English\n"
 
         return f"""Analyze this technical interview transcript and extract structured insights.
 
 {lang_instruction}
+
+CRITICAL INSTRUCTIONS:
+- Return output in the same language as the transcript (English or Spanish).
+- Only include questions that are clearly asked by the interviewer.
+- Use the timestamp (t_start) of the utterance where the question begins.
+- Do not invent or guess—if unsure, omit.
+- Return strictly valid JSON matching the provided schema.
 
 TRANSCRIPT:
 {formatted_transcript}
@@ -173,6 +180,12 @@ Provide a JSON response with the following structure:
       "quote": "Direct quote from transcript",
       "t_start": 67.5
     }}
+  ],
+  "questions": [
+    {{
+      "question": "What is your experience with Python?",
+      "t_start": 45.0
+    }}
   ]
 }}
 
@@ -184,5 +197,15 @@ Guidelines:
 - Identify recruiter signals (communication style, enthusiasm, red flags, green flags)
 - Use actual timestamps from the transcript
 - Keep quotes concise but meaningful
-{lang_note}- Return ONLY valid JSON, no markdown or additional text
+{lang_note}
+QUESTIONS ASKED:
+- Identify the interviewer and extract their questions verbatim or very lightly cleaned (preserve meaning).
+- Each entry: {{"question": <string>, "t_start": <number>}}.
+- Only include questions with explicit interrogative intent (e.g., ends with ?, starts with question words, or clear rising intonation markers in the transcript).
+- If interviewer cannot be confidently determined, infer via heuristics: the speaker who asks in early turns and asks most question-like utterances.
+- Do not include the candidate's clarifying questions.
+- Max 50 questions.
+- Questions must be in the SAME LANGUAGE as the transcript.
+
+- Return ONLY valid JSON, no markdown or additional text
 """

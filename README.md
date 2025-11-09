@@ -109,6 +109,19 @@ Users select the language during upload. The system uses:
 - **Speaker diarization** to identify different speakers
 - **Language-aware GPT prompting** to generate insights in the same language
 
+## Insights Structure
+
+The AI-generated insights include:
+
+- **Summary**: Key takeaways in bullet points and a comprehensive paragraph
+- **Chapters**: Major conversation topics with timestamps
+- **Technologies**: Mentioned tools/frameworks with context
+- **Key Moments**: Notable demonstrations of candidate strengths or concerns
+- **Recruiter Signals**: Communication style indicators (positive/negative/neutral)
+- **Questions Asked**: Interviewer's questions extracted from the transcript with timestamps (NEW)
+
+All insights are generated in the same language as the interview audio.
+
 ## Development Notes
 
 - Currently uses in-memory storage for job state

@@ -48,12 +48,18 @@ export interface RecruiterSignal {
   t_start: number;
 }
 
+export interface Question {
+  question: string;
+  t_start: number;
+}
+
 export interface Insights {
   summary: Summary;
   chapters: Chapter[];
   technologies: Technology[];
   key_moments: KeyMoment[];
   recruiter_signals: RecruiterSignal[];
+  questions: Question[];
 }
 
 export interface JobState {

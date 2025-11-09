@@ -4,6 +4,7 @@ import ChaptersSection from './insights/ChaptersSection'
 import TechnologiesSection from './insights/TechnologiesSection'
 import KeyMomentsSection from './insights/KeyMomentsSection'
 import RecruiterSignalsSection from './insights/RecruiterSignalsSection'
+import QuestionsSection from './insights/QuestionsSection'
 
 interface InsightsPanelProps {
   insights: Insights
@@ -19,6 +20,7 @@ export default function InsightsPanel({ insights, onSeek }: InsightsPanelProps) 
       <TechnologiesSection technologies={insights.technologies} onSeek={onSeek} />
       <KeyMomentsSection moments={insights.key_moments} onSeek={onSeek} />
       <RecruiterSignalsSection signals={insights.recruiter_signals} onSeek={onSeek} />
+      <QuestionsSection questions={insights.questions} onSeek={onSeek} />
     </div>
   )
 }

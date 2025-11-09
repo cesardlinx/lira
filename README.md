@@ -1,0 +1,115 @@
+# LIRA - Language Intelligence for Recruiter Assessment
+
+LIRA converts interview audio into structured insights using AI-powered transcription and analysis.
+
+## Architecture
+
+**Frontend** → **Backend** → **Deepgram (ASR + diarization)** → **OpenAI GPT** → **Structured Insights**
+
+## Project Structure
+
+```
+lira/
+├── apps/
+│   ├── api/          # FastAPI backend
+│   └── web/          # React (Vite) frontend
+├── packages/
+│   ├── asr/          # Deepgram ASR provider wrapper
+│   ├── insights/     # OpenAI GPT analysis wrapper
+│   └── shared/       # Shared models and types
+└── README.md
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.10+
+- Node.js 18+
+- Deepgram API key
+- OpenAI API key
+
+### Backend Setup
+
+```bash
+cd apps/api
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+pip install -r requirements.txt
+
+# Copy .env.example to .env and add your API keys
+cp .env.example .env  # On Windows: copy .env.example .env
+# Edit .env and add your actual API keys
+
+# Run the server
+uvicorn main:app --reload
+```
+
+### Frontend Setup
+
+```bash
+cd apps/web
+npm install
+npm run dev
+```
+
+### Package Development
+
+Each package in `packages/` can be installed in editable mode:
+
+```bash
+cd packages/asr
+pip install -e .
+```
+
+## API Endpoints
+
+### POST `/process-audio`
+Upload audio file for processing.
+
+**Request:** multipart/form-data with `file` field
+
+**Response:**
+```json
+{
+  "run_id": "uuid-string"
+}
+```
+
+### GET `/runs/{run_id}`
+Get processing status and results.
+
+**Response:**
+```json
+{
+  "status": "transcribing|analyzing|complete|error",
+  "progress": "Status message",
+  "transcript": [...],
+  "insights": {...},
+  "error": "error message if any"
+}
+```
+
+## Job Statuses
+
+- `uploading` - File is being uploaded
+- `transcribing` - Deepgram is transcribing audio
+- `analyzing` - OpenAI is analyzing transcript
+- `complete` - Processing finished successfully
+- `error` - An error occurred
+
+## Development Notes
+
+- Currently uses in-memory storage for job state
+- Single worker for background tasks
+- No external queue system (Celery/Redis) yet
+- No database yet
+
+## Future Enhancements
+
+- [ ] Add Redis for job queue
+- [ ] Add PostgreSQL for persistence
+- [ ] Add authentication
+- [ ] Add WebSocket for real-time updates
+- [ ] Add export functionality
+- [ ] Add multi-language support

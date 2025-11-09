@@ -1,0 +1,25 @@
+{
+  "name": "lira-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LIRA - Language Intelligence for Recruiter Assessment",
+  "scripts": {
+    "dev:web": "cd apps/web && npm run dev",
+    "dev:api": "cd apps/api && uvicorn main:app --reload",
+    "build:web": "cd apps/web && npm run build",
+    "install:web": "cd apps/web && npm install",
+    "install:all": "npm run install:web"
+  },
+  "workspaces": [
+    "apps/web"
+  ],
+  "keywords": [
+    "interview",
+    "transcription",
+    "ai",
+    "deepgram",
+    "openai",
+    "recruitment"
+  ],
+  "author": "David Padilla"
+}

@@ -395,6 +395,32 @@ ACTUAL TRANSCRIPT:
 Provide a JSON response with the following structure (timestamps are absolute seconds):
 
 {{
+  "ai_scorecard": {{
+    "communication_clarity": {{
+      "score": 0,
+      "explanation": ""
+    }},
+    "technical_depth": {{
+      "score": 0,
+      "explanation": ""
+    }},
+    "confidence_level": {{
+      "score": 0,
+      "explanation": ""
+    }},
+    "seniority_indicator": {{
+      "score": 0,
+      "explanation": ""
+    }},
+    "cultural_alignment": {{
+      "score": 0,
+      "explanation": ""
+    }},
+    "soft_skills": {{
+      "score": 0,
+      "explanation": ""
+    }}
+  }},
   "summary": {{
     "bullets": ["key point 1", "key point 2", "key point 3"],
     "paragraph": "A comprehensive paragraph summarizing the interview..."
@@ -443,6 +469,24 @@ Provide a JSON response with the following structure (timestamps are absolute se
     }}
   ]
 }}
+
+AI SCORECARD INSTRUCTIONS:
+Analyze the candidate's performance along several dimensions and assign each a score from 0 to 100 with a short explanation (1-2 sentences).
+
+Dimensions to evaluate:
+1. **communication_clarity**: How clearly does the candidate express ideas? Are explanations well-structured and easy to follow?
+2. **technical_depth**: How deep is the candidate's technical knowledge? Do they demonstrate strong understanding of concepts?
+3. **confidence_level**: How confident does the candidate appear? Are they assertive without being arrogant?
+4. **seniority_indicator**: Based on experience discussed, what level does the candidate appear to be? (Junior ~30-50, Mid ~50-70, Senior ~70-85, Staff+ ~85-100)
+5. **cultural_alignment**: Based on communication style, values discussed, and approach to problems, how well might they fit a collaborative tech culture?
+6. **soft_skills**: Problem-solving approach, collaboration mentions, adaptability, learning attitude, etc.
+
+Scoring guidelines:
+- Scores MUST be integers between 0 and 100
+- Base assessment ONLY on transcript content - do not guess beyond what is discussed
+- If insufficient information for a dimension, provide a conservative score (around 50) and mention the limitation in the explanation
+- Be realistic - not all candidates score 90+ on everything
+- Scores should reflect actual evidence from the interview
 
 REMEMBER: All timestamp values MUST be absolute seconds from audio start (the XXXs values from transcript).
 

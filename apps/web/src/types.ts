@@ -53,7 +53,22 @@ export interface Question {
   t_start: number;
 }
 
+export interface ScorecardDimension {
+  score: number;
+  explanation: string;
+}
+
+export interface AIScorecard {
+  communication_clarity: ScorecardDimension;
+  technical_depth: ScorecardDimension;
+  confidence_level: ScorecardDimension;
+  seniority_indicator: ScorecardDimension;
+  cultural_alignment: ScorecardDimension;
+  soft_skills: ScorecardDimension;
+}
+
 export interface Insights {
+  ai_scorecard?: AIScorecard;
   summary: Summary;
   chapters: Chapter[];
   technologies: Technology[];

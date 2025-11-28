@@ -117,6 +117,89 @@ export async function exportRunAsPdf(data: ExportData): Promise<void> {
   const insights = data.insights;
 
   // ===========================
+  // AI SCORECARD SECTION
+  // ===========================
+  if (insights.ai_scorecard) {
+    checkAddPage(30);
+    doc.setFontSize(16);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(123, 92, 243);
+    doc.text("AI Scorecard", margin, yPosition);
+    yPosition += 8;
+
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "italic");
+    const disclaimerLines = doc.splitTextToSize(
+      "AI-generated assessment based on interview transcript. Scores are estimates (0-100).",
+      maxWidth
+    );
+    for (const line of disclaimerLines) {
+      checkAddPage();
+      doc.text(line, margin, yPosition);
+      yPosition += 4;
+    }
+    yPosition += 5;
+
+    const scorecard = insights.ai_scorecard;
+    const dimensions = [
+      { key: "communication_clarity", label: "Communication Clarity", icon: "💬" },
+      { key: "technical_depth", label: "Technical Depth", icon: "🔧" },
+      { key: "confidence_level", label: "Confidence Level", icon: "💪" },
+      { key: "seniority_indicator", label: "Seniority Indicator", icon: "📊" },
+      { key: "cultural_alignment", label: "Cultural Alignment", icon: "🤝" },
+      { key: "soft_skills", label: "Soft Skills", icon: "✨" },
+    ];
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+
+    for (const dim of dimensions) {
+      const dimension = scorecard[dim.key as keyof typeof scorecard];
+      if (!dimension) continue;
+
+      checkAddPage(20);
+      
+      // Dimension name and score
+      doc.setFont("helvetica", "bold");
+      doc.text(`${dim.icon} ${dim.label}`, margin, yPosition);
+      
+      // Score with color
+      const score = dimension.score;
+      if (score >= 80) {
+        doc.setTextColor(34, 197, 94); // Green
+      } else if (score >= 60) {
+        doc.setTextColor(59, 130, 246); // Blue
+      } else if (score >= 40) {
+        doc.setTextColor(245, 158, 11); // Orange
+      } else {
+        doc.setTextColor(239, 68, 68); // Red
+      }
+      
+      doc.setFontSize(14);
+      doc.text(`${score}/100`, maxWidth + margin - 30, yPosition);
+      yPosition += 6;
+
+      // Reset color
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(11);
+      doc.setFont("helvetica", "normal");
+
+      // Explanation
+      const explainLines = doc.splitTextToSize(dimension.explanation, maxWidth - 5);
+      for (const line of explainLines) {
+        checkAddPage();
+        doc.text(line, margin + 5, yPosition);
+        yPosition += 5;
+      }
+
+      yPosition += 3;
+    }
+
+    yPosition += 5;
+  }
+
+  // ===========================
   // SUMMARY SECTION
   // ===========================
   checkAddPage(30);

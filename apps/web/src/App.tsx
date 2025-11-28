@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import "./App.css";
-import AudioPlayer from "./components/AudioPlayer";
 import ErrorNotification from "./components/ErrorNotification";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
@@ -9,6 +8,9 @@ import ProgressIndicator from "./components/ProgressIndicator";
 import RunHistorySection from "./components/RunHistorySection";
 import TranscriptPanel from "./components/TranscriptPanel";
 import UploadSection from "./components/UploadSection";
+import WaveformPlayer, {
+  type WaveformPlayerHandle,
+} from "./components/WaveformPlayer";
 import { exportRunAsPdf } from "./utils/exportPdf";
 import type {
   JobState,
@@ -29,7 +31,7 @@ function App() {
   const [currentRunDetail, setCurrentRunDetail] = useState<RunDetail | null>(
     null
   );
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const waveformRef = useRef<WaveformPlayerHandle>(null);
   const audioUrlRef = useRef<string | null>(null);
 
   // Poll for job status
@@ -176,9 +178,8 @@ function App() {
   };
 
   const seekToTimestamp = (seconds: number) => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = seconds;
-      audioRef.current.play();
+    if (waveformRef.current) {
+      waveformRef.current.seekTo(seconds);
     }
   };
 
@@ -257,7 +258,7 @@ function App() {
               </div>
             )}
 
-            <AudioPlayer audioRef={audioRef} audioUrl={audioUrlRef.current} />
+            <WaveformPlayer ref={waveformRef} audioUrl={audioUrlRef.current} />
 
             {jobState?.status === "complete" && (
               <>

@@ -1,0 +1,185 @@
+/* Waveform Player Container */
+.waveform-player {
+  background: rgba(15, 15, 20, 0.8);
+  border: 1px solid rgba(124, 58, 237, 0.3);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin: 2rem 0;
+  backdrop-filter: blur(10px);
+}
+
+.waveform-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.waveform-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: white;
+}
+
+.waveform-time {
+  font-family: monospace;
+  font-size: 0.95rem;
+  color: #A78BFA;
+  font-weight: 600;
+}
+
+/* Controls Container */
+.waveform-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Play/Pause Button */
+.waveform-play-button {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
+  border: none;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
+  padding: 0;
+}
+
+.waveform-play-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #6D28D9 0%, #5B21B6 100%);
+  transform: scale(1.05);
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.5);
+}
+
+.waveform-play-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.waveform-play-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.waveform-play-button:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.3), 0 4px 12px rgba(124, 58, 237, 0.4);
+}
+
+/* SVG Icons */
+.play-icon {
+  width: 45px;
+  height: 45px;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.play-icon-triangle {
+  /* Optical centering applied via SVG transform */
+}
+
+.loading-spinner {
+  width: 28px;
+  height: 28px;
+  color: white;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Waveform Container */
+.waveform-container {
+  position: relative;
+  min-height: 80px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* WaveSurfer canvas styling */
+.waveform-container canvas {
+  display: block !important;
+}
+
+/* Loading State */
+.waveform-loading {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+  font-style: italic;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .waveform-player {
+    padding: 1rem;
+  }
+
+  .waveform-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .waveform-header h3 {
+    font-size: 1.1rem;
+  }
+
+  .waveform-time {
+    font-size: 0.85rem;
+  }
+
+  .waveform-play-button {
+    width: 48px;
+    height: 48px;
+    font-size: 1.1rem;
+  }
+
+  .waveform-controls {
+    gap: 0.75rem;
+  }
+}
+
+/* Hover effect for waveform */
+.waveform-container:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* Custom scrollbar for waveform if needed */
+.waveform-container::-webkit-scrollbar {
+  height: 6px;
+}
+
+.waveform-container::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 3px;
+}
+
+.waveform-container::-webkit-scrollbar-thumb {
+  background: rgba(124, 58, 237, 0.5);
+  border-radius: 3px;
+}
+
+.waveform-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(124, 58, 237, 0.7);
+}
+

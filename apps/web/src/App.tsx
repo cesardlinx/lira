@@ -11,13 +11,13 @@ import UploadSection from "./components/UploadSection";
 import WaveformPlayer, {
   type WaveformPlayerHandle,
 } from "./components/WaveformPlayer";
-import { exportRunAsPdf } from "./utils/exportPdf";
 import type {
   JobState,
   Language,
   ProcessAudioResponse,
   RunDetail,
 } from "./types";
+import { exportRunAsPdf } from "./utils/exportPdf";
 
 const API_BASE_URL = "http://localhost:8000";
 
@@ -87,7 +87,7 @@ function App() {
       if (response.ok) {
         const data: ProcessAudioResponse = await response.json();
         setRunId(data.run_id);
-        
+
         // Create a basic RunDetail for PDF export
         setCurrentRunDetail({
           id: data.run_id,
@@ -231,57 +231,72 @@ function App() {
             />
           </>
         ) : (
-          <div className="results-section">
-            <div className="results-header-actions">
-              <button onClick={handleBackToRuns} className="back-button">
-                ← Back to all runs
-              </button>
-              {jobState?.status === "complete" && jobState?.insights && (
-                <button onClick={handleExportPdf} className="export-pdf-button">
-                  📄 Export Insights as PDF
+          <>
+            {/* Main scrollable content with bottom padding for audio bar */}
+            <div className="results-section results-with-audio-bar">
+              <div className="results-header-actions">
+                <button onClick={handleBackToRuns} className="back-button">
+                  ← Back to all runs
                 </button>
+                {jobState?.status === "complete" && jobState?.insights && (
+                  <button
+                    onClick={handleExportPdf}
+                    className="export-pdf-button">
+                    📄 Export Insights as PDF
+                  </button>
+                )}
+              </div>
+
+              <ProgressIndicator
+                status={jobState?.status}
+                progress={jobState?.progress}
+                error={jobState?.error}
+              />
+
+              {jobState?.language && (
+                <div className="language-info">
+                  <strong>
+                    {jobState.language === "es" ? "Idioma" : "Language"}:
+                  </strong>{" "}
+                  {jobState.language === "en" ? "English" : "Español"}
+                </div>
               )}
+
+              {jobState?.status === "complete" && (
+                <>
+                  {jobState.insights && (
+                    <InsightsPanel
+                      insights={jobState.insights}
+                      onSeek={seekToTimestamp}
+                    />
+                  )}
+
+                  {jobState.transcript && (
+                    <TranscriptPanel
+                      transcript={jobState.transcript}
+                      onSeek={seekToTimestamp}
+                    />
+                  )}
+                </>
+              )}
+
+              <button onClick={handleBackToRuns} className="reset-button">
+                Process Another File
+              </button>
             </div>
 
-            <ProgressIndicator
-              status={jobState?.status}
-              progress={jobState?.progress}
-              error={jobState?.error}
-            />
-
-            {jobState?.language && (
-              <div className="language-info">
-                <strong>
-                  {jobState.language === "es" ? "Idioma" : "Language"}:
-                </strong>{" "}
-                {jobState.language === "en" ? "English" : "Español"}
+            {/* Floating Audio Bar - Always visible at bottom */}
+            {audioUrlRef.current && (
+              <div className="floating-audio-bar">
+                <div className="floating-audio-bar-inner">
+                  <WaveformPlayer
+                    ref={waveformRef}
+                    audioUrl={audioUrlRef.current}
+                  />
+                </div>
               </div>
             )}
-
-            <WaveformPlayer ref={waveformRef} audioUrl={audioUrlRef.current} />
-
-            {jobState?.status === "complete" && (
-              <>
-                {jobState.insights && (
-                  <InsightsPanel
-                    insights={jobState.insights}
-                    onSeek={seekToTimestamp}
-                  />
-                )}
-
-                {jobState.transcript && (
-                  <TranscriptPanel
-                    transcript={jobState.transcript}
-                    onSeek={seekToTimestamp}
-                  />
-                )}
-              </>
-            )}
-
-            <button onClick={handleBackToRuns} className="reset-button">
-              Process Another File
-            </button>
-          </div>
+          </>
         )}
       </main>
 

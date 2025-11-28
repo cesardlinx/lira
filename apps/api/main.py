@@ -3,15 +3,20 @@ LIRA API - FastAPI Backend
 Main application entry point
 """
 
+import json
 import os
 import uuid
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
-from typing import Dict
+from typing import Dict, List
 
 from dotenv import load_dotenv
-from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
+
+from db import create_tables, get_db, Run
 from pipeline import run_pipeline
 from pydantic import BaseModel
 
@@ -19,7 +24,7 @@ from pydantic import BaseModel
 load_dotenv()
 
 
-# In-memory job storage
+# In-memory job storage (for live progress tracking)
 JOBS: Dict[str, Dict] = {}
 
 # Upload directory
@@ -32,6 +37,12 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager"""
     print("🚀 LIRA API starting up...")
     print(f"📁 Upload directory: {UPLOAD_DIR.absolute()}")
+    
+    # Initialize database
+    print("🗄️  Initializing database...")
+    create_tables()
+    print("✅ Database ready")
+    
     yield
     print("👋 LIRA API shutting down...")
 
@@ -72,6 +83,31 @@ class JobStatus(BaseModel):
     error: str | None = None
 
 
+class RunListItem(BaseModel):
+    """Run list item for history"""
+
+    id: str
+    filename: str
+    language: str
+    status: str
+    created_at: datetime
+
+
+class RunDetail(BaseModel):
+    """Full run details with transcript and insights"""
+
+    id: str
+    filename: str
+    language: str
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    audio_path: str | None
+    transcript: list | None
+    insights: dict | None
+    error: str | None
+
+
 @app.get("/")
 async def root():
     """Health check endpoint"""
@@ -83,6 +119,7 @@ async def process_audio(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     language: str = Form("en"),
+    db: Session = Depends(get_db),
 ):
     """
     Upload audio file and start processing pipeline.
@@ -115,7 +152,18 @@ async def process_audio(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to save file: {str(e)}")
 
-    # Initialize job state
+    # Create Run record in database
+    db_run = Run(
+        id=run_id,
+        filename=file.filename,
+        language=language,
+        status="uploading",
+        audio_path=str(file_path),
+    )
+    db.add(db_run)
+    db.commit()
+
+    # Initialize in-memory job state (for live progress)
     JOBS[run_id] = {
         "status": "uploading",
         "progress": "File uploaded successfully",
@@ -133,24 +181,114 @@ async def process_audio(
     return ProcessAudioResponse(run_id=run_id)
 
 
+@app.get("/runs", response_model=List[RunListItem])
+async def list_runs(db: Session = Depends(get_db)):
+    """
+    List all runs (for history)
+    
+    Returns lightweight metadata for all runs, newest first
+    """
+    runs = db.query(Run).order_by(Run.created_at.desc()).all()
+    
+    return [
+        RunListItem(
+            id=run.id,
+            filename=run.filename,
+            language=run.language,
+            status=run.status,
+            created_at=run.created_at,
+        )
+        for run in runs
+    ]
+
+
 @app.get("/runs/{run_id}", response_model=JobStatus)
-async def get_run_status(run_id: str):
+async def get_run_status(run_id: str, db: Session = Depends(get_db)):
     """
     Get the status and results of a processing job.
 
+    Checks in-memory JOBS first (for live progress), then database.
     Polls this endpoint to track progress.
     """
-    if run_id not in JOBS:
+    # Check in-memory JOBS first for live progress
+    if run_id in JOBS:
+        job = JOBS[run_id]
+        return JobStatus(
+            status=job["status"],
+            progress=job["progress"],
+            transcript=job.get("transcript"),
+            insights=job.get("insights"),
+            error=job.get("error"),
+        )
+    
+    # Fall back to database for completed runs
+    db_run = db.query(Run).filter(Run.id == run_id).first()
+    if not db_run:
         raise HTTPException(status_code=404, detail="Run not found")
-
-    job = JOBS[run_id]
-
+    
+    # Parse JSON fields
+    transcript = None
+    insights = None
+    
+    if db_run.transcript_json:
+        try:
+            transcript = json.loads(db_run.transcript_json)
+        except json.JSONDecodeError:
+            pass
+    
+    if db_run.insights_json:
+        try:
+            insights = json.loads(db_run.insights_json)
+        except json.JSONDecodeError:
+            pass
+    
     return JobStatus(
-        status=job["status"],
-        progress=job["progress"],
-        transcript=job.get("transcript"),
-        insights=job.get("insights"),
-        error=job.get("error"),
+        status=db_run.status,
+        progress=f"Run {db_run.status}",
+        transcript=transcript,
+        insights=insights,
+        error=db_run.error_message,
+    )
+
+
+@app.get("/runs/{run_id}/detail", response_model=RunDetail)
+async def get_run_detail(run_id: str, db: Session = Depends(get_db)):
+    """
+    Get full run details including metadata
+    
+    Used when clicking a run from history
+    """
+    db_run = db.query(Run).filter(Run.id == run_id).first()
+    if not db_run:
+        raise HTTPException(status_code=404, detail="Run not found")
+    
+    # Parse JSON fields
+    transcript = None
+    insights = None
+    
+    if db_run.transcript_json:
+        try:
+            transcript = json.loads(db_run.transcript_json)
+        except json.JSONDecodeError:
+            pass
+    
+    if db_run.insights_json:
+        try:
+            insights = json.loads(db_run.insights_json)
+        except json.JSONDecodeError:
+            pass
+    
+    return RunDetail(
+        id=db_run.id,
+        filename=db_run.filename,
+        language=db_run.language,
+        status=db_run.status,
+        created_at=db_run.created_at,
+        updated_at=db_run.updated_at,
+        audio_path=db_run.audio_path,
+        transcript=transcript,
+        insights=insights,
+        error=db_run.error_message,
     )
 
 

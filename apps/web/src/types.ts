@@ -75,3 +75,24 @@ export interface ProcessAudioResponse {
   run_id: string;
 }
 
+export interface RunListItem {
+  id: string;
+  filename: string;
+  language: Language;
+  status: JobStatus;
+  created_at: string;
+}
+
+export interface RunDetail {
+  id: string;
+  filename: string;
+  language: Language;
+  status: JobStatus;
+  created_at: string;
+  updated_at: string;
+  audio_path: string | null;
+  transcript: TranscriptSegment[] | null;
+  insights: Insights | null;
+  error: string | null;
+}
+

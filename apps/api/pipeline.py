@@ -5,6 +5,7 @@ Orchestrates ASR transcription and insights analysis
 
 import json
 import os
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -28,6 +29,43 @@ from db import Run, SessionLocal  # noqa: E402
 from insights.openai_provider import OpenAIInsightProvider  # noqa: E402
 
 
+def get_audio_duration(audio_path: str) -> float:
+    """
+    Extract audio duration in seconds using ffprobe.
+    
+    Args:
+        audio_path: Path to audio file
+        
+    Returns:
+        Duration in seconds (float)
+        
+    Raises:
+        RuntimeError: If duration cannot be extracted
+    """
+    try:
+        # Use ffprobe to get duration
+        result = subprocess.run(
+            [
+                "ffprobe",
+                "-v", "error",
+                "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1",
+                audio_path
+            ],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+        
+        duration = float(result.stdout.strip())
+        return duration
+        
+    except (subprocess.CalledProcessError, ValueError, FileNotFoundError) as e:
+        print(f"Warning: Could not extract audio duration: {str(e)}")
+        # Return a default duration to allow processing to continue
+        return 600.0  # Default to 10 minutes if extraction fails
+
+
 def run_pipeline(run_id: str, audio_path: str, language: str, jobs: Dict[str, Dict]):
     """
     Background task that runs the complete processing pipeline.
@@ -44,6 +82,10 @@ def run_pipeline(run_id: str, audio_path: str, language: str, jobs: Dict[str, Di
         jobs: Reference to the global JOBS dictionary
     """
     try:
+        # Extract audio duration
+        audio_duration = get_audio_duration(audio_path)
+        print(f"Audio duration: {audio_duration:.1f} seconds ({audio_duration/60:.1f} minutes)")
+        
         # Update status: Starting transcription
         jobs[run_id]["status"] = "transcribing"
         jobs[run_id]["progress"] = "Transcribing audio..."
@@ -69,7 +111,11 @@ def run_pipeline(run_id: str, audio_path: str, language: str, jobs: Dict[str, Di
             raise ValueError("OPENAI_API_KEY environment variable not set")
 
         insights_provider = OpenAIInsightProvider(api_key=openai_api_key)
-        insights = insights_provider.analyze(transcript, language=language)
+        insights = insights_provider.analyze(
+            transcript, 
+            language=language, 
+            audio_duration=audio_duration
+        )
 
         # Store insights
         jobs[run_id]["insights"] = insights

@@ -110,13 +110,16 @@ class OpenAIInsightProvider(InsightProvider):
         self.model = model
         self.client = OpenAI(api_key=api_key)
 
-    def analyze(self, transcript: List[Dict], language: str = "en") -> Dict:
+    def analyze(
+        self, transcript: List[Dict], language: str = "en", audio_duration: float = None
+    ) -> Dict:
         """
         Analyze transcript using OpenAI GPT.
 
         Args:
             transcript: List of transcript segments
             language: Language code ('en' or 'es')
+            audio_duration: Audio duration in seconds (optional, for dynamic chapter count)
 
         Returns:
             Dictionary of structured insights
@@ -124,8 +127,13 @@ class OpenAIInsightProvider(InsightProvider):
         # Format transcript for LLM
         formatted_transcript = self._format_transcript(transcript)
 
+        # Calculate dynamic chapter count based on duration
+        min_chapters, max_chapters = self._calculate_chapter_range(audio_duration)
+
         # Create prompt
-        prompt = self._build_prompt(formatted_transcript, language)
+        prompt = self._build_prompt(
+            formatted_transcript, language, audio_duration, min_chapters, max_chapters
+        )
 
         # Call OpenAI API
         try:
@@ -213,6 +221,37 @@ class OpenAIInsightProvider(InsightProvider):
         secs = int(seconds % 60)
         return f"{minutes:02d}:{secs:02d}"
 
+    def _calculate_chapter_range(self, audio_duration: float = None) -> tuple:
+        """
+        Calculate dynamic chapter count range based on audio duration.
+
+        Rules:
+        - < 10 minutes:  3-4 chapters
+        - 10-30 minutes: 5-6 chapters
+        - 30-60 minutes: 6-8 chapters
+        - > 60 minutes:  8-10 chapters
+
+        Args:
+            audio_duration: Audio duration in seconds (None = use defaults)
+
+        Returns:
+            Tuple of (min_chapters, max_chapters)
+        """
+        if audio_duration is None:
+            # Default if duration not available
+            return (4, 6)
+
+        duration_minutes = audio_duration / 60
+
+        if duration_minutes < 10:
+            return (3, 4)
+        elif duration_minutes < 30:
+            return (5, 6)
+        elif duration_minutes < 60:
+            return (6, 8)
+        else:  # >= 60 minutes
+            return (8, 10)
+
     def _normalize_insight_timestamps(self, insights: Dict) -> Dict:
         """
         Normalize all timestamp fields in insights to numeric seconds.
@@ -264,17 +303,34 @@ class OpenAIInsightProvider(InsightProvider):
 
         return insights
 
-    def _build_prompt(self, formatted_transcript: str, language: str = "en") -> str:
+    def _build_prompt(
+        self,
+        formatted_transcript: str,
+        language: str = "en",
+        audio_duration: float = None,
+        min_chapters: int = 4,
+        max_chapters: int = 6,
+    ) -> str:
         """
         Build the analysis prompt.
 
         Args:
             formatted_transcript: Formatted transcript text
             language: Language code ('en' or 'es')
+            audio_duration: Audio duration in seconds
+            min_chapters: Minimum number of chapters to generate
+            max_chapters: Maximum number of chapters to generate
 
         Returns:
             Complete prompt string
         """
+        # Calculate duration in minutes for display
+        duration_minutes = audio_duration / 60 if audio_duration else None
+        duration_str = (
+            f"{duration_minutes:.1f} minutes ({audio_duration:.0f} seconds)"
+            if duration_minutes
+            else "unknown duration"
+        )
         # Language-specific instructions
         if language == "es":
             lang_instruction = """IMPORTANTE: Esta es una entrevista en ESPAÑOL. 
@@ -291,9 +347,23 @@ must be written in English. Section titles, descriptions, questions, and all tex
 must be in English."""
             lang_note = "- RESPOND IN ENGLISH\n- All section titles and content must be in English\n"
 
+        # Chapter generation instructions
+        chapter_instruction = f"""
+CHAPTER GENERATION RULES (AUDIO DURATION: {duration_str}):
+- Generate between {min_chapters} and {max_chapters} chapters (MINIMUM {min_chapters} REQUIRED)
+- Segment the interview naturally based on topic flow and speaker transitions
+- DO NOT invent artificial transitions just to fill chapter count
+- If the interview has long continuous sections, create fewer but more meaningful chapters
+- Each chapter should represent a distinct phase or topic in the conversation
+- Chapters must cover the full interview duration without gaps
+- Use natural topic boundaries (question transitions, subject changes, etc.)
+"""
+
         return f"""Analyze this technical interview transcript and extract structured insights.
 
 {lang_instruction}
+
+{chapter_instruction}
 
 CRITICAL INSTRUCTIONS FOR TIMESTAMPS:
 - The transcript shows timestamps in format: [XXXs @ MM:SS]
@@ -378,7 +448,11 @@ REMEMBER: All timestamp values MUST be absolute seconds from audio start (the XX
 
 Guidelines:
 - Extract 3-5 summary bullets highlighting key takeaways
-- Identify major conversation chapters/topics with their absolute time ranges
+- **CHAPTERS**: Create {min_chapters} to {max_chapters} meaningful chapters based on natural conversation flow
+  - Minimum {min_chapters} chapters REQUIRED
+  - Identify major topic transitions, question phases, or subject changes
+  - Ensure chapters cover the full interview without gaps
+  - Use absolute time ranges (t_start and t_end in seconds)
 - List all technologies/tools/frameworks mentioned with absolute timestamps
 - Flag key moments that demonstrate candidate strengths or concerns
 - Identify recruiter signals (communication style, enthusiasm, red flags)

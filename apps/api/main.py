@@ -82,6 +82,7 @@ class JobStatus(BaseModel):
     transcript: list | None = None
     insights: dict | None = None
     error: str | None = None
+    language: str | None = None
 
 
 class RunListItem(BaseModel):
@@ -220,6 +221,7 @@ async def get_run_status(run_id: str, db: Session = Depends(get_db)):
             transcript=job.get("transcript"),
             insights=job.get("insights"),
             error=job.get("error"),
+            language=job.get("language"),
         )
     
     # Fall back to database for completed runs
@@ -249,6 +251,7 @@ async def get_run_status(run_id: str, db: Session = Depends(get_db)):
         transcript=transcript,
         insights=insights,
         error=db_run.error_message,
+        language=db_run.language,
     )
 
 

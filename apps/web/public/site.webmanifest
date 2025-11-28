@@ -1,0 +1,23 @@
+{
+  "name": "LIRA - Language Intelligence for Recruiter Assessment",
+  "short_name": "LIRA",
+  "description": "AI-powered language assessment tool for recruitment",
+  "icons": [
+    {
+      "src": "/lira-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/lira-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "theme_color": "#8B5CF6",
+  "background_color": "#0F0F1E",
+  "display": "standalone",
+  "start_url": "/"
+}
+

@@ -8,6 +8,8 @@ interface WaveformPlayerProps {
 
 export interface WaveformPlayerHandle {
   seekTo: (seconds: number) => void;
+  play: () => void;
+  pause: () => void;
   getCurrentTime: () => number;
 }
 
@@ -24,7 +26,23 @@ const WaveformPlayer = forwardRef<WaveformPlayerHandle, WaveformPlayerProps>(
     useImperativeHandle(ref, () => ({
       seekTo: (seconds: number) => {
         if (wavesurferRef.current) {
-          wavesurferRef.current.seekTo(seconds / wavesurferRef.current.getDuration());
+          const duration = wavesurferRef.current.getDuration();
+          if (duration && duration > 0) {
+            const progress = Math.min(Math.max(seconds / duration, 0), 1);
+            wavesurferRef.current.seekTo(progress);
+            // Automatically start playing after seeking
+            wavesurferRef.current.play();
+          }
+        }
+      },
+      play: () => {
+        if (wavesurferRef.current) {
+          wavesurferRef.current.play();
+        }
+      },
+      pause: () => {
+        if (wavesurferRef.current) {
+          wavesurferRef.current.pause();
         }
       },
       getCurrentTime: () => {

@@ -1,4 +1,5 @@
 import type { Question } from '../../types'
+import { formatTime } from '../../utils/timeFormatter'
 
 interface QuestionsSectionProps {
   questions: Question[]
@@ -6,12 +7,6 @@ interface QuestionsSectionProps {
 }
 
 export default function QuestionsSection({ questions, onSeek }: QuestionsSectionProps) {
-  const formatTimestamp = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60)
-    const secs = Math.floor(seconds % 60)
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-  }
-
   if (!questions || questions.length === 0) {
     return (
       <div className="insights-section">
@@ -30,9 +25,9 @@ export default function QuestionsSection({ questions, onSeek }: QuestionsSection
             <button
               className="timestamp-button"
               onClick={() => onSeek(q.t_start)}
-              title={`Jump to ${formatTimestamp(q.t_start)}`}
+              title={`Jump to ${formatTime(q.t_start)}`}
             >
-              [{formatTimestamp(q.t_start)}]
+              [{formatTime(q.t_start)}]
             </button>
             <span className="question-text">{q.question}</span>
           </div>

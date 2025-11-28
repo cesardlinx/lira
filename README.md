@@ -128,6 +128,7 @@ All insights are generated in the same language as the interview audio.
 - Single worker for background tasks
 - No external queue system (Celery/Redis) yet
 - No database yet
+- **Timestamps**: All timestamps are stored and transmitted as numeric seconds (float). Only the UI formats them as "MM:SS" or "HH:MM:SS" for display. Key Moments and Recruiter Signals are automatically snapped to transcript segment boundaries. Technologies are aligned with actual transcript occurrences to eliminate hallucinations. See `docs/TIMESTAMP_FIX.md`, `docs/TIMESTAMP_SNAPPING.md`, and `docs/TECHNOLOGY_ALIGNMENT.md` for details.
 
 ## Future Enhancements
 

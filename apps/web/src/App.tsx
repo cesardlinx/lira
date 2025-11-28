@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import AudioPlayer from "./components/AudioPlayer";
+import ErrorNotification from "./components/ErrorNotification";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
 import InsightsPanel from "./components/InsightsPanel";
@@ -23,6 +24,7 @@ function App() {
   const [runId, setRunId] = useState<string | null>(null);
   const [jobState, setJobState] = useState<JobState | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const audioUrlRef = useRef<string | null>(null);
 
@@ -80,11 +82,11 @@ function App() {
         const data: ProcessAudioResponse = await response.json();
         setRunId(data.run_id);
       } else {
-        alert("Upload failed. Please try again.");
+        setErrorMessage("Upload failed. Please try again.");
       }
     } catch (error) {
       console.error("Error uploading file:", error);
-      alert("Upload failed. Please check your connection.");
+      setErrorMessage("Upload failed. Please check your connection.");
     } finally {
       setUploading(false);
     }
@@ -143,11 +145,11 @@ function App() {
           audioUrlRef.current = `${API_BASE_URL}/audio/${data.id}`;
         }
       } else {
-        alert("Failed to load run. It may have been deleted.");
+        setErrorMessage("Failed to load run. It may have been deleted.");
       }
     } catch (error) {
       console.error("Error loading historical run:", error);
-      alert("Error loading run. Please try again.");
+      setErrorMessage("Error loading run. Please try again.");
     }
   };
 
@@ -161,6 +163,11 @@ function App() {
   return (
     <div className="app">
       <Header />
+
+      <ErrorNotification
+        message={errorMessage}
+        onClose={() => setErrorMessage(null)}
+      />
 
       <main className="main">
         {!runId ? (

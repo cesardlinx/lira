@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { RunListItem } from "../types";
+import DeleteRunModal from "./DeleteRunModal";
 import "./RunHistorySection.css";
 
 interface RunHistorySectionProps {
@@ -19,6 +20,11 @@ export default function RunHistorySection({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedRun, setSelectedRun] = useState<{
+    id: string;
+    filename: string;
+  } | null>(null);
 
   useEffect(() => {
     fetchRuns();
@@ -66,7 +72,7 @@ export default function RunHistorySection({
     }
   };
 
-  const handleDelete = async (
+  const handleDeleteClick = (
     runId: string,
     filename: string,
     e: React.MouseEvent
@@ -74,36 +80,49 @@ export default function RunHistorySection({
     // Prevent triggering the row click (onSelectRun)
     e.stopPropagation();
 
-    // Confirm deletion
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${filename}"?\n\nThis cannot be undone.`
-    );
+    // Open modal instead of using window.confirm
+    setSelectedRun({ id: runId, filename });
+    setIsModalOpen(true);
+  };
 
-    if (!confirmed) return;
+  const handleConfirmDelete = async () => {
+    if (!selectedRun) return;
 
     try {
-      setDeleting(runId);
-      const response = await fetch(`${API_BASE_URL}/runs/${runId}`, {
+      setDeleting(selectedRun.id);
+      const response = await fetch(`${API_BASE_URL}/runs/${selectedRun.id}`, {
         method: "DELETE",
       });
 
       if (response.ok) {
         // Remove from local state
-        setRuns((prevRuns) => prevRuns.filter((run) => run.id !== runId));
+        setRuns((prevRuns) =>
+          prevRuns.filter((run) => run.id !== selectedRun.id)
+        );
 
         // Notify parent component if this run was selected
         if (onDeleteRun) {
-          onDeleteRun(runId);
+          onDeleteRun(selectedRun.id);
         }
       } else {
-        alert("Failed to delete run. Please try again.");
+        // Show error in console and could add toast notification here
+        console.error("Failed to delete run");
+        setError("Failed to delete run. Please try again.");
+        setTimeout(() => setError(null), 3000);
       }
     } catch (err) {
       console.error("Error deleting run:", err);
-      alert("Error deleting run. Please try again.");
+      setError("Error deleting run. Please try again.");
+      setTimeout(() => setError(null), 3000);
     } finally {
       setDeleting(null);
+      setSelectedRun(null);
     }
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedRun(null);
   };
 
   if (loading) {
@@ -134,50 +153,62 @@ export default function RunHistorySection({
   }
 
   return (
-    <div className="history-section">
-      <div className="history-header">
-        <h3>Run History</h3>
-        <button className="refresh-button" onClick={fetchRuns} title="Refresh">
-          ↻
-        </button>
+    <>
+      <div className="history-section">
+        <div className="history-header">
+          <h3>Run History</h3>
+          <button
+            className="refresh-button"
+            onClick={fetchRuns}
+            title="Refresh">
+            ↻
+          </button>
+        </div>
+
+        <div className="history-list">
+          {runs.map((run) => (
+            <div
+              key={run.id}
+              className={`history-item ${
+                run.id === currentRunId ? "active" : ""
+              } ${deleting === run.id ? "deleting" : ""}`}
+              onClick={() => onSelectRun(run.id)}>
+              <div className="history-item-content">
+                <div className="history-item-header">
+                  <span className="history-filename">{run.filename}</span>
+                  <span
+                    className={`status-badge ${getStatusBadgeClass(run.status)}`}>
+                    {run.status}
+                  </span>
+                </div>
+                <div className="history-item-meta">
+                  <span className="history-date">
+                    {formatDate(run.created_at)}
+                  </span>
+                  <span className={`language-badge language-${run.language}`}>
+                    {run.language.toUpperCase()}
+                  </span>
+                </div>
+              </div>
+              <button
+                className="delete-button"
+                onClick={(e) => handleDeleteClick(run.id, run.filename, e)}
+                disabled={deleting === run.id}
+                title="Delete this run"
+                aria-label={`Delete ${run.filename}`}>
+                {deleting === run.id ? "..." : "🗑️"}
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
 
-      <div className="history-list">
-        {runs.map((run) => (
-          <div
-            key={run.id}
-            className={`history-item ${
-              run.id === currentRunId ? "active" : ""
-            } ${deleting === run.id ? "deleting" : ""}`}
-            onClick={() => onSelectRun(run.id)}>
-            <div className="history-item-content">
-              <div className="history-item-header">
-                <span className="history-filename">{run.filename}</span>
-                <span
-                  className={`status-badge ${getStatusBadgeClass(run.status)}`}>
-                  {run.status}
-                </span>
-              </div>
-              <div className="history-item-meta">
-                <span className="history-date">
-                  {formatDate(run.created_at)}
-                </span>
-                <span className={`language-badge language-${run.language}`}>
-                  {run.language.toUpperCase()}
-                </span>
-              </div>
-            </div>
-            <button
-              className="delete-button"
-              onClick={(e) => handleDelete(run.id, run.filename, e)}
-              disabled={deleting === run.id}
-              title="Delete this run"
-              aria-label={`Delete ${run.filename}`}>
-              {deleting === run.id ? "..." : "🗑️"}
-            </button>
-          </div>
-        ))}
-      </div>
-    </div>
+      <DeleteRunModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        onConfirm={handleConfirmDelete}
+        filename={selectedRun?.filename}
+      />
+    </>
   );
 }

@@ -39,6 +39,31 @@ select option {
   pointer-events: none;
 }
 
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  position: relative;
+  z-index: 1;
+}
+
+.header-logo {
+  width: 3.5rem;
+  height: 3.5rem;
+  filter: drop-shadow(0 0 12px rgba(123, 92, 243, 0.6));
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
 .header h1 {
   position: relative;
   z-index: 1;
@@ -63,6 +88,11 @@ select option {
 @media (max-width: 768px) {
   .header {
     padding: 2rem 1rem;
+  }
+  
+  .header-logo {
+    width: 2.5rem;
+    height: 2.5rem;
   }
   
   .header h1 {

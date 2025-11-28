@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="lyreGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#A78BFA;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#8B5CF6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#7C3AED;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Main lyre body -->
+  <path d="M 280 220 
+           C 280 220, 240 240, 240 300
+           L 240 650
+           C 240 660, 245 670, 255 675
+           L 320 720
+           L 320 760
+           C 320 780, 335 795, 355 795
+           L 670 795
+           C 690 795, 705 780, 705 760
+           L 705 720
+           L 770 675
+           C 780 670, 785 660, 785 650
+           L 785 300
+           C 785 240, 745 220, 745 220
+           C 720 215, 695 240, 695 270
+           L 695 640
+           C 695 645, 692 648, 688 650
+           L 340 650
+           C 336 648, 333 645, 333 640
+           L 333 270
+           C 333 240, 308 215, 280 220 Z" 
+        fill="url(#lyreGradient)"/>
+  
+  <!-- Left scroll -->
+  <circle cx="280" cy="240" r="45" fill="url(#lyreGradient)"/>
+  <circle cx="280" cy="240" r="25" fill="#F3F4F6"/>
+  
+  <!-- Right scroll -->
+  <circle cx="745" cy="240" r="45" fill="url(#lyreGradient)"/>
+  <circle cx="745" cy="240" r="25" fill="#F3F4F6"/>
+  
+  <!-- Crossbar -->
+  <rect x="335" y="295" width="355" height="22" rx="11" fill="url(#lyreGradient)"/>
+  
+  <!-- Strings -->
+  <rect x="400" y="330" width="20" height="310" rx="10" fill="url(#lyreGradient)"/>
+  <rect x="470" y="330" width="20" height="310" rx="10" fill="url(#lyreGradient)"/>
+  <rect x="540" y="330" width="20" height="310" rx="10" fill="url(#lyreGradient)"/>
+  <rect x="610" y="330" width="20" height="310" rx="10" fill="url(#lyreGradient)"/>
+  
+  <!-- Sound waves -->
+  <rect x="760" y="420" width="22" height="140" rx="11" fill="url(#lyreGradient)"/>
+  <rect x="810" y="460" width="22" height="110" rx="11" fill="url(#lyreGradient)"/>
+  <rect x="860" y="495" width="22" height="80" rx="11" fill="url(#lyreGradient)"/>
+</svg>

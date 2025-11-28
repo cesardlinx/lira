@@ -102,6 +102,13 @@ function App() {
     }
   };
 
+  const handleRunDeleted = (deletedRunId: string) => {
+    // If the deleted run is currently selected, return to home view
+    if (runId === deletedRunId) {
+      handleBackToRuns();
+    }
+  };
+
   const loadHistoricalRun = async (historicalRunId: string) => {
     try {
       // Fetch full run details from database
@@ -170,6 +177,7 @@ function App() {
             <RunHistorySection
               onSelectRun={loadHistoricalRun}
               currentRunId={runId}
+              onDeleteRun={handleRunDeleted}
             />
           </>
         ) : (

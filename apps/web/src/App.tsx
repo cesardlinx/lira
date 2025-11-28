@@ -9,6 +9,7 @@ import ProgressIndicator from "./components/ProgressIndicator";
 import RunHistorySection from "./components/RunHistorySection";
 import TranscriptPanel from "./components/TranscriptPanel";
 import UploadSection from "./components/UploadSection";
+import { exportRunAsPdf } from "./utils/exportPdf";
 import type {
   JobState,
   Language,
@@ -25,6 +26,9 @@ function App() {
   const [jobState, setJobState] = useState<JobState | null>(null);
   const [uploading, setUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [currentRunDetail, setCurrentRunDetail] = useState<RunDetail | null>(
+    null
+  );
   const audioRef = useRef<HTMLAudioElement>(null);
   const audioUrlRef = useRef<string | null>(null);
 
@@ -81,6 +85,20 @@ function App() {
       if (response.ok) {
         const data: ProcessAudioResponse = await response.json();
         setRunId(data.run_id);
+        
+        // Create a basic RunDetail for PDF export
+        setCurrentRunDetail({
+          id: data.run_id,
+          filename: file.name,
+          language: language,
+          status: "uploading",
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          audio_path: null,
+          transcript: null,
+          insights: null,
+          error: null,
+        });
       } else {
         setErrorMessage("Upload failed. Please try again.");
       }
@@ -98,6 +116,7 @@ function App() {
     setLanguage("en");
     setRunId(null);
     setJobState(null);
+    setCurrentRunDetail(null);
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = null;
@@ -119,6 +138,9 @@ function App() {
       );
       if (response.ok) {
         const data: RunDetail = await response.json();
+
+        // Store full run detail for PDF export
+        setCurrentRunDetail(data);
 
         // Populate job state with historical data
         setJobState({
@@ -160,6 +182,26 @@ function App() {
     }
   };
 
+  const handleExportPdf = async () => {
+    if (!jobState || !currentRunDetail) {
+      setErrorMessage("No data available to export.");
+      return;
+    }
+
+    try {
+      await exportRunAsPdf({
+        filename: currentRunDetail.filename || file?.name || "interview",
+        language: jobState.language || "en",
+        created_at: currentRunDetail.created_at || new Date().toISOString(),
+        insights: jobState.insights,
+        transcript: jobState.transcript,
+      });
+    } catch (error) {
+      console.error("Error exporting PDF:", error);
+      setErrorMessage("Failed to export PDF. Please try again.");
+    }
+  };
+
   return (
     <div className="app">
       <Header />
@@ -189,9 +231,16 @@ function App() {
           </>
         ) : (
           <div className="results-section">
-            <button onClick={handleBackToRuns} className="back-button">
-              ← Back to all runs
-            </button>
+            <div className="results-header-actions">
+              <button onClick={handleBackToRuns} className="back-button">
+                ← Back to all runs
+              </button>
+              {jobState?.status === "complete" && jobState?.insights && (
+                <button onClick={handleExportPdf} className="export-pdf-button">
+                  📄 Export Insights as PDF
+                </button>
+              )}
+            </div>
 
             <ProgressIndicator
               status={jobState?.status}

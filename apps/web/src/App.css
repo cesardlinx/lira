@@ -200,6 +200,15 @@ select option {
   position: relative;
 }
 
+.results-header-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
 .back-button {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -208,7 +217,6 @@ select option {
   border-radius: 8px;
   cursor: pointer;
   font-size: 0.9rem;
-  margin-bottom: 1.5rem;
   transition: all 0.2s ease;
   display: inline-flex;
   align-items: center;
@@ -224,6 +232,51 @@ select option {
 
 .back-button:active {
   transform: translateX(-4px);
+}
+
+.export-pdf-button {
+  background: linear-gradient(135deg, #7B5CF3 0%, #6D48E5 100%);
+  color: white;
+  border: none;
+  padding: 0.625rem 1.5rem;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 4px 12px rgba(123, 92, 243, 0.3);
+}
+
+.export-pdf-button:hover {
+  background: linear-gradient(135deg, #6D48E5 0%, #5D38D5 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(123, 92, 243, 0.4);
+}
+
+.export-pdf-button:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(123, 92, 243, 0.3);
+}
+
+.export-pdf-button:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(123, 92, 243, 0.3), 0 4px 12px rgba(123, 92, 243, 0.3);
+}
+
+@media (max-width: 768px) {
+  .results-header-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .back-button,
+  .export-pdf-button {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 @keyframes fadeIn {

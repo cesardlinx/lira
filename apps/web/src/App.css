@@ -123,6 +123,33 @@ select option {
 
 .results-section {
   animation: fadeIn 0.5s ease-in;
+  position: relative;
+}
+
+.back-button {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.8);
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  margin-bottom: 1.5rem;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.back-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(123, 92, 243, 0.5);
+  color: white;
+  transform: translateX(-2px);
+}
+
+.back-button:active {
+  transform: translateX(-4px);
 }
 
 @keyframes fadeIn {

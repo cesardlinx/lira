@@ -5,9 +5,15 @@ import Footer from "./components/Footer";
 import Header from "./components/Header";
 import InsightsPanel from "./components/InsightsPanel";
 import ProgressIndicator from "./components/ProgressIndicator";
+import RunHistorySection from "./components/RunHistorySection";
 import TranscriptPanel from "./components/TranscriptPanel";
 import UploadSection from "./components/UploadSection";
-import type { JobState, Language, ProcessAudioResponse } from "./types";
+import type {
+  JobState,
+  Language,
+  ProcessAudioResponse,
+  RunDetail,
+} from "./types";
 
 const API_BASE_URL = "http://localhost:8000";
 
@@ -84,7 +90,8 @@ function App() {
     }
   };
 
-  const handleReset = () => {
+  const handleBackToRuns = () => {
+    // Clear current run state and return to home/history view
     setFile(null);
     setLanguage("en");
     setRunId(null);
@@ -92,6 +99,48 @@ function App() {
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = null;
+    }
+  };
+
+  const loadHistoricalRun = async (historicalRunId: string) => {
+    try {
+      // Fetch full run details from database
+      const response = await fetch(
+        `${API_BASE_URL}/runs/${historicalRunId}/detail`
+      );
+      if (response.ok) {
+        const data: RunDetail = await response.json();
+
+        // Populate job state with historical data
+        setJobState({
+          status: data.status,
+          progress:
+            data.status === "complete"
+              ? "Processing complete!"
+              : `Run ${data.status}`,
+          transcript: data.transcript || undefined,
+          insights: data.insights || undefined,
+          error: data.error || undefined,
+          language: data.language,
+        });
+
+        // Set run ID to show results view
+        setRunId(data.id);
+
+        // Set audio URL if available
+        if (data.audio_path) {
+          if (audioUrlRef.current) {
+            URL.revokeObjectURL(audioUrlRef.current);
+          }
+          // Point to backend audio serving endpoint
+          audioUrlRef.current = `${API_BASE_URL}/audio/${data.id}`;
+        }
+      } else {
+        alert("Failed to load run. It may have been deleted.");
+      }
+    } catch (error) {
+      console.error("Error loading historical run:", error);
+      alert("Error loading run. Please try again.");
     }
   };
 
@@ -108,16 +157,27 @@ function App() {
 
       <main className="main">
         {!runId ? (
-          <UploadSection
-            file={file}
-            uploading={uploading}
-            language={language}
-            onFileChange={handleFileChange}
-            onLanguageChange={setLanguage}
-            onUpload={handleUpload}
-          />
+          <>
+            <UploadSection
+              file={file}
+              uploading={uploading}
+              language={language}
+              onFileChange={handleFileChange}
+              onLanguageChange={setLanguage}
+              onUpload={handleUpload}
+            />
+
+            <RunHistorySection
+              onSelectRun={loadHistoricalRun}
+              currentRunId={runId}
+            />
+          </>
         ) : (
           <div className="results-section">
+            <button onClick={handleBackToRuns} className="back-button">
+              ← Back to all runs
+            </button>
+
             <ProgressIndicator
               status={jobState?.status}
               progress={jobState?.progress}
@@ -153,7 +213,7 @@ function App() {
               </>
             )}
 
-            <button onClick={handleReset} className="reset-button">
+            <button onClick={handleBackToRuns} className="reset-button">
               Process Another File
             </button>
           </div>

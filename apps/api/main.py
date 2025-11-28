@@ -14,6 +14,7 @@ from typing import Dict, List
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from db import create_tables, get_db, Run
@@ -292,24 +293,55 @@ async def get_run_detail(run_id: str, db: Session = Depends(get_db)):
     )
 
 
+@app.get("/audio/{run_id}")
+async def get_audio(run_id: str, db: Session = Depends(get_db)):
+    """
+    Serve audio file for a run
+    
+    Allows playing audio for historical runs
+    """
+    db_run = db.query(Run).filter(Run.id == run_id).first()
+    if not db_run or not db_run.audio_path:
+        raise HTTPException(status_code=404, detail="Audio not found")
+    
+    audio_path = Path(db_run.audio_path)
+    if not audio_path.exists():
+        raise HTTPException(
+            status_code=404, 
+            detail="Audio file not found on disk. It may have been deleted."
+        )
+    
+    return FileResponse(audio_path)
+
+
 @app.delete("/runs/{run_id}")
-async def delete_run(run_id: str):
+async def delete_run(run_id: str, db: Session = Depends(get_db)):
     """
     Delete a run and clean up associated files.
     """
-    if run_id not in JOBS:
-        raise HTTPException(status_code=404, detail="Run not found")
-
-    job = JOBS[run_id]
-
-    # Clean up file
-    if "file_path" in job:
-        file_path = Path(job["file_path"])
-        if file_path.exists():
-            file_path.unlink()
-
-    # Remove from jobs
-    del JOBS[run_id]
+    # Try to delete from database
+    db_run = db.query(Run).filter(Run.id == run_id).first()
+    if db_run:
+        # Clean up audio file
+        if db_run.audio_path:
+            file_path = Path(db_run.audio_path)
+            if file_path.exists():
+                file_path.unlink()
+        
+        # Delete from database
+        db.delete(db_run)
+        db.commit()
+    
+    # Also remove from in-memory JOBS if present
+    if run_id in JOBS:
+        job = JOBS[run_id]
+        # Clean up file
+        if "file_path" in job:
+            file_path = Path(job["file_path"])
+            if file_path.exists():
+                file_path.unlink()
+        
+        del JOBS[run_id]
 
     return {"message": "Run deleted successfully"}
 
